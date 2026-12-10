@@ -17,6 +17,7 @@ import PlayerAction from '@civ-clone/core-player/PlayerAction';
 import Priority from '@civ-clone/core-rule/Priority';
 import PriorityRule from '@civ-clone/core-strategy/Rules/Priority';
 import ProcessYield from '@civ-clone/core-city/Rules/ProcessYield';
+import NonCombatant from '@civ-clone/base-unit-trait-non-combatant/NonCombatant';
 import Scribe from './Scribe';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 import Tile from '@civ-clone/core-world/Tile';
@@ -27,6 +28,7 @@ import Yield from '@civ-clone/core-yield/Yield';
 import { buildCost } from '@civ-clone/core-city-build/Rules/BuildCost';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
 import processCityYields from '@civ-clone/base-player/lib/processCityYields';
+import { unitTraits } from '@civ-clone/core-unit/Rules/UnitTraits';
 import { unitYield } from '@civ-clone/core-unit/Rules/Yield';
 
 /** What a Scribe costs to build, in shields. */
@@ -76,6 +78,8 @@ export const register = (game: Game): void => {
     ),
     ...buildCost(Scribe, SCRIBE_COST, 'skeleton:city/build-cost'),
     ...unitYield(Scribe, 0, 1, 1, 1),
+    // It can't take a city: the sets offer that to any land unit that isn't a non-combatant.
+    ...unitTraits('skeleton:unit/trait', Scribe, NonCombatant),
     // A Scribe in one of its player's cities can chronicle it.
     new UnitActionRule(
       'skeleton:unit/action/chronicle',

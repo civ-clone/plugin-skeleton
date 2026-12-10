@@ -48,12 +48,14 @@ const Lore_1 = __importDefault(require("./Lore"));
 const Priority_1 = __importDefault(require("@civ-clone/core-rule/Priority"));
 const Priority_2 = __importDefault(require("@civ-clone/core-strategy/Rules/Priority"));
 const ProcessYield_1 = __importDefault(require("@civ-clone/core-city/Rules/ProcessYield"));
+const NonCombatant_1 = __importDefault(require("@civ-clone/base-unit-trait-non-combatant/NonCombatant"));
 const Scribe_1 = __importDefault(require("./Scribe"));
 const TurnStart_1 = __importDefault(require("@civ-clone/core-player/Rules/TurnStart"));
 const UseScribe_1 = __importDefault(require("./Strategies/UseScribe"));
 const BuildCost_1 = require("@civ-clone/core-city-build/Rules/BuildCost");
 const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
 const processCityYields_1 = __importDefault(require("@civ-clone/base-player/lib/processCityYields"));
+const UnitTraits_1 = require("@civ-clone/core-unit/Rules/UnitTraits");
 const Yield_2 = require("@civ-clone/core-unit/Rules/Yield");
 /** What a Scribe costs to build, in shields. */
 exports.SCRIBE_COST = 20;
@@ -76,6 +78,8 @@ const register = (game) => {
     new Yield_1.default('skeleton:city/yield/lore', new Effect_1.default(() => new Lore_1.default(1, 'skeleton'))), 
     // Collected each turn, as a player's food, shields and trade are, into the player's store.
     new TurnStart_1.default('skeleton:player/turn-start/process-lore', new Effect_1.default((player) => (0, processCityYields_1.default)(player, [Lore_1.default], game.cities, game.rules))), new ProcessYield_1.default('skeleton:city/process-yield/lore', new Criterion_1.default((cityYield) => cityYield instanceof Lore_1.default), new Effect_1.default((cityYield, city) => storeOf(city.player()).add(cityYield.value()))), ...(0, BuildCost_1.buildCost)(Scribe_1.default, exports.SCRIBE_COST, 'skeleton:city/build-cost'), ...(0, Yield_2.unitYield)(Scribe_1.default, 0, 1, 1, 1), 
+    // It can't take a city: the sets offer that to any land unit that isn't a non-combatant.
+    ...(0, UnitTraits_1.unitTraits)('skeleton:unit/trait', Scribe_1.default, NonCombatant_1.default), 
     // A Scribe in one of its player's cities can chronicle it.
     new Action_1.Action('skeleton:unit/action/chronicle', Action_1.hasMovesLeft, Action_1.isCurrentTile, new Criterion_1.default((unit) => unit instanceof Scribe_1.default), new Criterion_1.default((unit, to) => ownCityAt(game, unit, to) !== null), new Effect_1.default((unit, to, from) => new Chronicle_1.default(from, to, unit, ownCityAt(game, unit, to), storeOf(unit.player()), game.rules))), 
     // The plugin's strategies come first, for the actions they handle: they are registered after the set's, which would
