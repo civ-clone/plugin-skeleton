@@ -47,3 +47,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
         working-directory: web-renderer
       - run: node integration/run.js web-renderer
+      # With the plugin and its UI package installed, the renderer still type-checks: what the build writes for them
+      #  (their loaders, page parts and translations) is code TypeScript takes.
+      - run: npm run build:generate-translations-ts && npx tsc --noEmit -p tsconfig.json
+        working-directory: web-renderer
