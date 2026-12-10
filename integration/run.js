@@ -28,11 +28,31 @@ const here = path.resolve(__dirname, '..'),
 
 // Real directories, not links: their imports must resolve from the checkout's `node_modules`, so the game has one
 //  copy of each engine and UI package.
+// Each run's copy is the packages as they are now: a file an earlier run copied that they no longer have (a compiled
+//  `page.js` since dropped) is taken out, file by file, or the build would take it.
+const filesIn = (directory) =>
+  fs.existsSync(directory)
+    ? fs
+        .readdirSync(directory, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) =>
+          path.relative(directory, path.join(entry.parentPath, entry.name))
+        )
+    : [];
+
 ['skeleton', 'ui-skeleton'].forEach((name) => {
-  fs.mkdirSync(installedIn(name), { recursive: true });
-  fs.cpSync(path.join(here, 'packages', name), installedIn(name), {
-    recursive: true,
-    filter: (source) => !source.includes(`${path.sep}tests`),
+  const source = path.join(here, 'packages', name),
+    target = installedIn(name),
+    copied = (file) => !file.split(path.sep).includes('tests'),
+    wanted = new Set(filesIn(source).filter(copied));
+
+  filesIn(target)
+    .filter((file) => !wanted.has(file))
+    .forEach((file) => fs.unlinkSync(path.join(target, file)));
+
+  wanted.forEach((file) => {
+    fs.mkdirSync(path.dirname(path.join(target, file)), { recursive: true });
+    fs.copyFileSync(path.join(source, file), path.join(target, file));
   });
 });
 
@@ -78,11 +98,12 @@ require(path.join(webRenderer, 'node_modules', 'esbuild')).buildSync({
   alias: { 'web-renderer': webRenderer },
 });
 
-const play = (scenario, file) => {
+const play = (scenario, file, env = {}) => {
   const output = execFileSync(process.execPath, [bundle, scenario, file], {
     cwd: webRenderer,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, ...env },
   });
 
   return JSON.parse(output.trim().split('\n').slice(-1)[0]);
@@ -98,6 +119,18 @@ const plainFile = path.join(directory, 'plain.json'),
   missingPlain = play('load-missing', plainFile);
 
 const values = (lore) => Object.values(lore);
+
+// Every other set the add-on is offered for, played for a while with it ticked: "addable to any rules". Its classes
+//  meeting another set's of the same name would throw as they registered.
+const otherSets = plain.offeredFor
+  .filter((set) => set !== ticked.chosenSet)
+  .map((set) => [
+    set,
+    play('ticked', path.join(directory, `${set}.json`), {
+      SKELETON_SET: set,
+      SKELETON_TURNS: '25',
+    }),
+  ]);
 
 const checks = [
   ['the add-on is offered', plain.offered.includes('skeleton'), true],
@@ -125,6 +158,16 @@ const checks = [
     "each Chronicle adds 10 to its own player's lore, and to no one else's",
     ticked.miscredited,
     0,
+  ],
+  // A point a turn from each city, collected once, and CHRONICLED for each Chronicle: nothing counted twice or lost.
+  [
+    "each player's lore is a point for each of their cities each turn, and 10 for each Chronicle",
+    Object.keys(ticked.lore).filter(
+      (id) =>
+        ticked.lore[id] !==
+        (ticked.cityTurns[id] ?? 0) + 10 * (ticked.chroniclesBy[id] ?? 0)
+    ),
+    [],
   ],
   [
     'every player has lore',
@@ -166,6 +209,16 @@ const checks = [
     ],
     [Object.keys(ticked.lore).sort(), true, ticked.stores],
   ],
+  ...otherSets.map(([set, report]) => [
+    `on ${set} too, Scribes are built and used, with no worker errors`,
+    [
+      report.present.scribe,
+      report.chronicled > 0,
+      report.miscredited,
+      report.workerErrors,
+    ],
+    [true, true, 0, []],
+  ]),
   [
     'a save made with it is refused without it',
     typeof missing.failure === 'string',

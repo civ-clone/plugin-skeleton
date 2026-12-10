@@ -29,7 +29,23 @@ const countChronicles = async (): Promise<void> => {
   const { Chronicle, CHRONICLED } = await import(
       '@civ-clone/skeleton/Chronicle'
     ),
-    perform = Chronicle.prototype.perform;
+    perform = Chronicle.prototype.perform,
+    { default: TurnStart } = await import(
+      '@civ-clone/core-player/Rules/TurnStart'
+    ),
+    { default: Effect } = await import('@civ-clone/core-rule/Effect');
+
+  defaultGame.rules.register(
+    new TurnStart(
+      'skeleton-integration:player/turn-start/city-turns',
+      new Effect((player: any): void => {
+        const id = String(player.id());
+
+        cityTurns[id] =
+          (cityTurns[id] ?? 0) + defaultGame.cities.getByPlayer(player).length;
+      })
+    )
+  );
 
   Chronicle.prototype.perform = function (this: typeof Chronicle.prototype) {
     const owner = String(this.unit().player().id()),
@@ -40,6 +56,7 @@ const countChronicles = async (): Promise<void> => {
     const after = lore();
 
     chronicled++;
+    chroniclesBy[owner] = (chroniclesBy[owner] ?? 0) + 1;
 
     if (
       Object.keys(after).some(
@@ -52,6 +69,12 @@ const countChronicles = async (): Promise<void> => {
     }
   };
 };
+
+// Each player's city-turns, counted as each player's turn starts: what the cities' lore, a point each a turn, comes to.
+const cityTurns: { [player: string]: number } = {};
+
+// Each player's Chronicles.
+const chroniclesBy: { [player: string]: number } = {};
 
 engine.on('turn:start', (): void => {
   turns++;
@@ -196,7 +219,8 @@ new Game(
 
     if (scenario === 'ticked') {
       await ask('choosePluginSet', {
-        id: pluginSets.default,
+        // The default set, or the one named, as the add-on is offered for each.
+        id: process.env.SKELETON_SET ?? pluginSets.default,
         addOns: ['skeleton'],
       });
 
@@ -205,7 +229,8 @@ new Game(
 
     Object.entries({
       width: 40,
-      height: 25,
+      // Even, as a staggered isometric world (the Civ2 sets') must be to wrap north to south.
+      height: 26,
       difficulty: 'Chieftain',
       seats: [{ kind: 'human' }, { kind: 'computer' }, { kind: 'computer' }],
     }).forEach(([option, value]) =>
@@ -228,9 +253,14 @@ new Game(
 
     report({
       offered: (offered.addOns ?? []).map(({ id }: { id: string }) => id),
+      offeredFor:
+        pluginSets.addOns.find(({ id }) => id === 'skeleton')?.sets ?? [],
       present: present(),
+      chosenSet: process.env.SKELETON_SET ?? pluginSets.default,
       chronicled,
       miscredited,
+      cityTurns,
+      chroniclesBy,
       stores: storeCount(),
       scribesStanding: scribesBuilt(),
       lore: lore(),
