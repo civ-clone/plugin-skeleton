@@ -19,6 +19,7 @@
   "peerDependencies": {
     "@civ-clone/base-player": "^0.1.2",
     "@civ-clone/base-player-action-active-unit": "^0.1.1",
+    "@civ-clone/base-unit-trait-non-combatant": "^0.1.0",
     "@civ-clone/base-unit-type-land": "^0.1.0",
     "@civ-clone/core-city": "^0.1.27",
     "@civ-clone/core-city-build": "^0.1.26",
