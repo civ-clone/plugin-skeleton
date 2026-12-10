@@ -19,18 +19,37 @@ const [scenario, file] = process.argv.slice(2) as [string, string],
   TURNS = Number(process.env.SKELETON_TURNS ?? 40);
 
 let chronicled = 0,
+  // Chronicles that didn't add exactly CHRONICLED to their own player's store, or that changed another's.
+  miscredited = 0,
   turns = 0;
 
 // Counts what the plugin's Scribes chronicle, once the plugin is in the game: importing it any sooner would put its
 //  rules in a game that doesn't have it.
 const countChronicles = async (): Promise<void> => {
-  const { Chronicle } = await import('@civ-clone/skeleton/Chronicle'),
+  const { Chronicle, CHRONICLED } = await import(
+      '@civ-clone/skeleton/Chronicle'
+    ),
     perform = Chronicle.prototype.perform;
 
   Chronicle.prototype.perform = function (this: typeof Chronicle.prototype) {
-    chronicled++;
+    const owner = String(this.unit().player().id()),
+      before = lore();
 
     perform.call(this);
+
+    const after = lore();
+
+    chronicled++;
+
+    if (
+      Object.keys(after).some(
+        (id) =>
+          (after[id] ?? 0) - (before[id] ?? 0) !==
+          (id === owner ? CHRONICLED : 0)
+      )
+    ) {
+      miscredited++;
+    }
   };
 };
 
@@ -118,14 +137,27 @@ const receivers = new Map<string, (data: any, meta?: any) => void>(),
       .entries()
       .filter((rule) => (rule.id() ?? '').startsWith('skeleton:')).length,
   }),
-  lore = (): number[] => {
+  // Each store's lore, by its player's id: a store a load left unlinked, or made twice, shows as one more.
+  lore = (): { [player: string]: number } => {
     const handle = extensionNamed('skeleton:lore');
 
     return handle === null
-      ? []
-      : (defaultGame.extension(handle) as any)
-          .entries()
-          .map((store: { value(): number }) => store.value());
+      ? {}
+      : Object.fromEntries(
+          (defaultGame.extension(handle) as any)
+            .entries()
+            .map((store: { player(): { id(): string }; value(): number }) => [
+              String(store.player().id()),
+              store.value(),
+            ])
+        );
+  },
+  storeCount = (): number => {
+    const handle = extensionNamed('skeleton:lore');
+
+    return handle === null
+      ? 0
+      : (defaultGame.extension(handle) as any).entries().length;
   },
   scribesBuilt = (): number =>
     defaultGame.units
@@ -198,11 +230,19 @@ new Game(
       offered: (offered.addOns ?? []).map(({ id }: { id: string }) => id),
       present: present(),
       chronicled,
+      miscredited,
+      stores: storeCount(),
       scribesStanding: scribesBuilt(),
       lore: lore(),
       addOns: written.addOns ?? null,
       inManifest: written.engine.plugins['@civ-clone/skeleton'] ?? null,
       savedLore: written.registries['skeleton:lore']?.length ?? 0,
+      uiPackages: (() => {
+        // The first hand-over, as the page reads it: the hierarchy is a reference into its objects.
+        const data = sent.find(({ channel }) => channel === 'gameData')?.data;
+
+        return data?.objects?.[data.hierarchy?.['#ref']]?.uiPackages ?? null;
+      })(),
       workerErrors: workerErrors(),
     });
 
@@ -233,6 +273,7 @@ new Game(
     present: present(),
     loreAtLoad,
     loreLater: lore(),
+    storesLater: storeCount(),
     workerErrors: workerErrors(),
   });
 })().catch((error: Error) => {

@@ -27,7 +27,7 @@ class LoreStore extends DataObject_1.DataObject {
     }
 }
 exports.LoreStore = LoreStore;
-LoreStore.transient = ['_id', '_keys', '_loreStoreRegistry'];
+LoreStore.transient = ['_loreStoreRegistry'];
 class LoreStoreRegistry extends EntityRegistry_1.EntityRegistry {
     constructor() {
         super(LoreStore);

@@ -7,7 +7,11 @@ import Scribe from '../Scribe';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 import { UnitRegistry } from '@civ-clone/core-unit/UnitRegistry';
 
-/** A computer player's city builds a Scribe when the player has none, and no city of theirs is building one. */
+/**
+ * A computer player's city builds a Scribe when the player has none and no city of theirs is building one, once the
+ *  city has a unit in it: never before its first defender.
+ *  The cheap checks come first, and what the city can build, which asks the rules, last.
+ */
 export class BuildScribe extends Strategy {
   private _cities: CityRegistry;
   private _cityBuilds: CityBuildRegistry;
@@ -32,19 +36,19 @@ export class BuildScribe extends Strategy {
     }
 
     const player = action.player(),
-      cityBuild = action.value() as CityBuild;
+      cityBuild = action.value() as CityBuild,
+      cities = this._cities.getByPlayer(player);
 
     return (
-      cityBuild.available().some((item) => item.item() === Scribe) &&
+      this._units.getByTile(cityBuild.city().tile()).length > 0 &&
       !this._units
         .getByPlayer(player)
         .some((unit): boolean => unit instanceof Scribe) &&
-      !this._cities
-        .getByPlayer(player)
-        .some(
-          (city): boolean =>
-            this._cityBuilds.getByCity(city).building()?.item() === Scribe
-        )
+      !cities.some(
+        (city): boolean =>
+          this._cityBuilds.getByCity(city).building()?.item() === Scribe
+      ) &&
+      cityBuild.available().some((item) => item.item() === Scribe)
     );
   }
 

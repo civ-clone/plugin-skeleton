@@ -22,20 +22,39 @@ if (!fs.existsSync(path.join(webRenderer, 'buildPluginList.js'))) {
 }
 
 const here = path.resolve(__dirname, '..'),
-  installed = path.join(webRenderer, 'node_modules', '@civ-clone', 'skeleton');
+  installedIn = (name) =>
+    path.join(webRenderer, 'node_modules', '@civ-clone', name),
+  installed = installedIn('skeleton');
 
-// A real directory, not a link: its imports must resolve from the checkout's `node_modules`, so the game has one copy
-//  of each engine package.
-fs.mkdirSync(installed, { recursive: true });
-fs.cpSync(path.join(here, 'packages', 'skeleton'), installed, {
-  recursive: true,
-  filter: (source) => !source.includes(`${path.sep}tests`),
+// Real directories, not links: their imports must resolve from the checkout's `node_modules`, so the game has one
+//  copy of each engine and UI package.
+['skeleton', 'ui-skeleton'].forEach((name) => {
+  fs.mkdirSync(installedIn(name), { recursive: true });
+  fs.cpSync(path.join(here, 'packages', name), installedIn(name), {
+    recursive: true,
+    filter: (source) => !source.includes(`${path.sep}tests`),
+  });
 });
 
-execFileSync(process.execPath, ['buildPluginList.js'], {
-  cwd: webRenderer,
-  stdio: 'ignore',
-});
+['buildPluginList.js', 'buildTranslationList.js'].forEach((script) =>
+  execFileSync(process.execPath, [script], {
+    cwd: webRenderer,
+    stdio: 'ignore',
+  })
+);
+
+// The UI package imports only what web-renderer's packages export, each as a peer (its own suite, which checks every
+//  installed outside UI package).
+const packagesCheck = (() => {
+  try {
+    return execFileSync('npm', ['run', '--silent', 'test:packages'], {
+      cwd: webRenderer,
+      encoding: 'utf8',
+    });
+  } catch (error) {
+    return (error.stdout || '') + (error.stderr || '');
+  }
+})();
 
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'skeleton-')),
   bundle = path.join(directory, 'play.js');
@@ -78,7 +97,7 @@ const plainFile = path.join(directory, 'plain.json'),
   missing = play('load-missing', tickedFile),
   missingPlain = play('load-missing', plainFile);
 
-const sum = (values) => values.reduce((total, value) => total + value, 0);
+const values = (lore) => Object.values(lore);
 
 const checks = [
   ['the add-on is offered', plain.offered.includes('skeleton'), true],
@@ -103,22 +122,49 @@ const checks = [
     true,
   ],
   [
+    "each Chronicle adds 10 to its own player's lore, and to no one else's",
+    ticked.miscredited,
+    0,
+  ],
+  [
     'every player has lore',
-    ticked.lore.length >= 3 && ticked.lore.every((value) => value > 0),
-    true,
+    [
+      values(ticked.lore).length >= 3,
+      values(ticked.lore).every((value) => value > 0),
+      ticked.stores,
+    ],
+    [true, true, values(ticked.lore).length],
   ],
   [
     'its save names the add-on and holds the lore',
     [ticked.addOns, ticked.inManifest !== null, ticked.savedLore],
-    [['skeleton'], true, ticked.lore.length],
+    [['skeleton'], true, ticked.stores],
+  ],
+  [
+    'the game names its UI package, for the page to start',
+    ticked.uiPackages,
+    ['@civ-clone/ui-skeleton'],
+  ],
+  [
+    'which imports only what the renderer exports, as peers',
+    /^PASS packages/m.test(packagesCheck) ||
+      packagesCheck.trim().split('\n').slice(-12).join('\n'),
+    true,
   ],
   ['no worker errors', [plain.workerErrors, ticked.workerErrors], [[], []]],
   ['a save made with it loads with it', loaded.failure, null],
-  ['with the lore it had', sum(loaded.loreAtLoad), sum(ticked.lore)],
+  // By player: a store a load left unlinked, or made again, would show as one more.
+  ['with the lore each player had', loaded.loreAtLoad, ticked.lore],
   [
-    'and plays on, gathering more',
-    sum(loaded.loreLater) > sum(loaded.loreAtLoad),
-    true,
+    "and plays on, each player's store gathering more, with no store made again",
+    [
+      Object.keys(loaded.loreLater).sort(),
+      Object.keys(loaded.loreAtLoad).every(
+        (id) => loaded.loreLater[id] > loaded.loreAtLoad[id]
+      ),
+      loaded.storesLater,
+    ],
+    [Object.keys(ticked.lore).sort(), true, ticked.stores],
   ],
   [
     'a save made with it is refused without it',
@@ -151,8 +197,8 @@ checks.forEach(([label, actual, expected]) => {
 process.stdout.write(
   `\n${failed === 0 ? 'PASS' : 'FAIL'} skeleton in web-renderer (${
     checks.length - failed
-  }/${checks.length}; ${ticked.chronicled} chronicled, lore ${ticked.lore.join(
-    '/'
-  )})\n`
+  }/${checks.length}; ${ticked.chronicled} chronicled, lore ${values(
+    ticked.lore
+  ).join('/')})\n`
 );
 process.exit(failed === 0 ? 0 : 1);

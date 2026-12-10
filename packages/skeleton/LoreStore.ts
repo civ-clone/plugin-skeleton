@@ -5,7 +5,7 @@ import { defineExtension } from '@civ-clone/core-game/Extension';
 
 /** How much lore a player has. It is the plugin's own saved state, kept in the `skeleton:lore` extension. */
 export class LoreStore extends DataObject {
-  static readonly transient = ['_id', '_keys', '_loreStoreRegistry'];
+  static readonly transient = ['_loreStoreRegistry'];
 
   private _loreStoreRegistry: LoreStoreRegistry;
   private _player: Player;
