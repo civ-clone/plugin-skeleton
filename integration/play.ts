@@ -16,7 +16,7 @@ import { pluginsFrom } from '@civ-clone/ui-worker-client/Plugins';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 
 const [scenario, file] = process.argv.slice(2) as [string, string],
-  TURNS = Number(process.env.SKELETON_TURNS ?? 40);
+  TURNS = Number(process.env.SKELETON_TURNS ?? 60);
 
 let chronicled = 0,
   // Chronicles that didn't add exactly CHRONICLED to their own player's store, or that changed another's.

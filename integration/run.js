@@ -41,6 +41,19 @@ const filesIn = (directory) =>
     : [];
 
 ['skeleton', 'ui-skeleton'].forEach((name) => {
+  // A link (an installed release, or a linked checkout) would be written through, into whatever it points at.
+  if (
+    fs.existsSync(installedIn(name)) &&
+    fs.lstatSync(installedIn(name)).isSymbolicLink()
+  ) {
+    process.stderr.write(
+      `${installedIn(
+        name
+      )} is a link: install the checkout's packages over it by hand, or use another checkout.\n`
+    );
+    process.exit(2);
+  }
+
   const source = path.join(here, 'packages', name),
     target = installedIn(name),
     copied = (file) => !file.split(path.sep).includes('tests'),
@@ -128,7 +141,8 @@ const otherSets = plain.offeredFor
     set,
     play('ticked', path.join(directory, `${set}.json`), {
       SKELETON_SET: set,
-      SKELETON_TURNS: '25',
+      // As long as the default set's game: a Scribe waits for its city's first defender.
+      SKELETON_TURNS: '60',
     }),
   ]);
 
@@ -189,7 +203,7 @@ const checks = [
     ['@civ-clone/ui-skeleton'],
   ],
   [
-    'which imports only what the renderer exports, as peers',
+    'whose imports of the renderer are of what it exports, as peers',
     /^PASS packages/m.test(packagesCheck) ||
       packagesCheck.trim().split('\n').slice(-12).join('\n'),
     true,
@@ -208,6 +222,11 @@ const checks = [
       loaded.storesLater,
     ],
     [Object.keys(ticked.lore).sort(), true, ticked.stores],
+  ],
+  [
+    'it is offered for other sets too, and they are played',
+    otherSets.length > 0,
+    true,
   ],
   ...otherSets.map(([set, report]) => [
     `on ${set} too, Scribes are built and used, with no worker errors`,
