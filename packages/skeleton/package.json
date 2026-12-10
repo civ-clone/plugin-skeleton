@@ -1,0 +1,35 @@
+{
+  "name": "@civ-clone/skeleton",
+  "version": "0.1.0",
+  "description": "The thinnest civ-clone plugin that crosses every layer: a yield, a unit, an action, an AI strategy and saved state of its own, as an add-on.",
+  "main": "index.js",
+  "repository": "git@github.com:civ-clone/plugin-skeleton.git",
+  "author": "dom111 <dom111@users.noreply.github.com>",
+  "license": "MIT",
+  "keywords": [
+    "typescript",
+    "civilization",
+    "civ-clone-plugin"
+  ],
+  "civ-clone": {
+    "addOn": {
+      "id": "skeleton"
+    }
+  },
+  "peerDependencies": {
+    "@civ-clone/base-player": "^0.1.2",
+    "@civ-clone/base-player-action-active-unit": "^0.1.1",
+    "@civ-clone/base-unit-type-land": "^0.1.0",
+    "@civ-clone/core-city": "^0.1.27",
+    "@civ-clone/core-city-build": "^0.1.26",
+    "@civ-clone/core-data-object": "^0.1.20",
+    "@civ-clone/core-game": "^0.1.20",
+    "@civ-clone/core-player": "^0.1.10",
+    "@civ-clone/core-registry": "^0.1.6",
+    "@civ-clone/core-rule": "^0.1.11",
+    "@civ-clone/core-strategy": "^0.1.6",
+    "@civ-clone/core-unit": "^0.1.33",
+    "@civ-clone/core-world": "^0.1.26",
+    "@civ-clone/core-yield": "^0.1.6"
+  }
+}

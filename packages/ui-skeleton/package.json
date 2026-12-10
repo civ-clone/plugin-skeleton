@@ -1,0 +1,31 @@
+{
+  "name": "@civ-clone/ui-skeleton",
+  "version": "0.1.0",
+  "description": "What civ-clone's renderer shows of the skeleton plugin: its names, the Lore yield and its Civilopedia page.",
+  "repository": "git@github.com:civ-clone/plugin-skeleton.git",
+  "author": "dom111 <dom111@users.noreply.github.com>",
+  "license": "MIT",
+  "keywords": [
+    "typescript",
+    "civilization",
+    "civ-clone-plugin"
+  ],
+  "civ-clone": {
+    "when": [
+      "@civ-clone/skeleton"
+    ],
+    "ui": {
+      "page": "./page.ts",
+      "worker": "./worker.ts",
+      "translations": "./translations"
+    }
+  },
+  "peerDependencies": {
+    "@civ-clone/skeleton": "^0.1.0",
+    "@civ-clone/ui-assets": "*",
+    "@civ-clone/ui-hud": "*",
+    "@civ-clone/ui-platform": "*",
+    "@civ-clone/ui-worker-client": "*",
+    "i18next": "*"
+  }
+}
