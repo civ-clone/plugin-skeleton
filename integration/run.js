@@ -8,6 +8,7 @@
 // `play.ts` as a process of its own. The checkout must be installed (`pnpm install`); nothing of it is committed.
 
 const { execFileSync } = require('child_process');
+const { joinedAfterLoad, loadProblems } = require('./loadCheck');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -212,16 +213,11 @@ const checks = [
   ['a save made with it loads with it', loaded.failure, null],
   // By player: a store a load left unlinked, or made again, would show as one more.
   ['with the lore each player had', loaded.loreAtLoad, ticked.lore],
+  // The players at the load, whose stores the save held; a player who joins later has a store of their own.
   [
     "and plays on, each player's store gathering more, with no store made again",
-    [
-      Object.keys(loaded.loreLater).sort(),
-      Object.keys(loaded.loreAtLoad).every(
-        (id) => loaded.loreLater[id] > loaded.loreAtLoad[id]
-      ),
-      loaded.storesLater,
-    ],
-    [Object.keys(ticked.lore).sort(), true, ticked.stores],
+    [loadProblems(loaded), loaded.storesLater - joinedAfterLoad(loaded).length],
+    [[], ticked.stores],
   ],
   [
     'it is offered for other sets too, and they are played',
