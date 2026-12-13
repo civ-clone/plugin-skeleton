@@ -304,6 +304,11 @@ new Game(
     loreAtLoad,
     loreLater: lore(),
     storesLater: storeCount(),
+    // The players with a city now, whose lore must have grown since the load.
+    withCitiesLater: defaultGame.players
+      .entries()
+      .filter((player) => defaultGame.cities.getByPlayer(player).length > 0)
+      .map((player) => String(player.id())),
     workerErrors: workerErrors(),
   });
 })().catch((error: Error) => {

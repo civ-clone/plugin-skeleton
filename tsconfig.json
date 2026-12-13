@@ -11,7 +11,8 @@
     "target": "ES2018"
   },
   "include": [
-    "packages/**/*.ts"
+    "packages/**/*.ts",
+    "integration/*.test.ts"
   ],
   "exclude": [
     "node_modules",
