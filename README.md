@@ -24,8 +24,17 @@ The engine packages it builds on are peer dependencies, so a game has one copy o
 
 ## Building and testing
 
+pnpm waits a day before installing a new release, except our own packages (`@civ-clone`), which are often only
+minutes old. The workspace file that says so is gitignored, so write it first, as CI does:
+
 ```bash
-pnpm install --config.minimum-release-age=0
+cat > pnpm-workspace.yaml <<'YAML'
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
+minimumReleaseAgeExclude:
+  - '@civ-clone/*'
+YAML
+pnpm install
 npm run build
 npm test
 ```
