@@ -156,8 +156,13 @@ const checks = [
   ],
   [
     'and saves no lore',
-    [plain.addOns, plain.inManifest, plain.savedLore],
-    [null, null, 0],
+    // Other add-ons on by default (Civilizations) may be named: only this one mustn't be.
+    [
+      (plain.addOns ?? []).includes('skeleton'),
+      plain.inManifest,
+      plain.savedLore,
+    ],
+    [false, null, 0],
   ],
   [
     'ticked, its unit and rules are in the game',
